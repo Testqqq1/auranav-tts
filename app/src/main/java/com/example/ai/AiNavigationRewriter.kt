@@ -19,9 +19,10 @@ import com.example.util.NetworkChecker
  */
 class AiNavigationRewriter(
     private val phraseCacheDao: PhraseCacheDao,
-    private val geminiTextRewriter: GeminiTextRewriter,
-    private val securePrefs: SecurePreferencesRepository,
-    private val networkChecker: NetworkChecker? = null
+    private val geminiTextRewriter: GeminiTextRewriter? = null,
+    private val securePrefs: SecurePreferencesRepository? = null,
+    private val networkChecker: NetworkChecker? = null,
+    private val aiRewriteOverride: (suspend (rawText: String, timeoutMs: Long) -> String?)? = null
 ) {
 
     suspend fun rewriteForNavigation(
@@ -138,8 +139,10 @@ class AiNavigationRewriter(
         val timeoutMs = if (isPreviewMode) 12_000L else 800L
         val aiCandidate = if (networkChecker?.isOnline() == false) {
             null
+        } else if (aiRewriteOverride != null) {
+            aiRewriteOverride.invoke(cleanedInput, timeoutMs)
         } else {
-            geminiTextRewriter.rewriteNavigationText(
+            geminiTextRewriter?.rewriteNavigationText(
                 rawText = cleanedInput,
                 voice = voice,
                 style = settings.style,
@@ -147,7 +150,7 @@ class AiNavigationRewriter(
                 particleMode = settings.particleMode,
                 detectedLanguage = detectedLang,
                 timeoutMs = timeoutMs,
-                customGeminiApiKey = securePrefs.getCustomGeminiApiKey()
+                customGeminiApiKey = securePrefs?.getCustomGeminiApiKey().orEmpty()
             )
         }
 
