@@ -70,10 +70,9 @@ val AuraShapes = Shapes(
 
 @Composable
 fun AuraNavTheme(
-    darkTheme: Boolean = false,
+    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    // Default to minimalist crisp white & soft-blue light theme matching reference UX
     val colorScheme = if (darkTheme) AuraDarkColorScheme else AuraLightColorScheme
 
     MaterialTheme(

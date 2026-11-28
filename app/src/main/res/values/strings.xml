@@ -29,9 +29,17 @@
     <string name="btn_stop_voice">หยุดเล่น</string>
     <string name="btn_cancel">ยกเลิก</string>
     <string name="btn_confirm">ยืนยัน</string>
+    <string name="btn_save_changes">บันทึกการเปลี่ยนแปลง</string>
+    <string name="btn_saved">บันทึกแล้ว</string>
+    <string name="btn_open_maps_tts">เปิดตั้งค่าเสียง Google Maps</string>
+    <string name="banner_system_tts_hint">เลือก AuraNav เป็นเสียงหลักของเครื่องเพื่อใช้งานใน Google Maps</string>
+    <string name="btn_show_all_voices">ดูเสียงทั้งหมด (%1$d เสียง)</string>
+    <string name="btn_show_fewer_voices">ย่อรายการเสียง</string>
 
     <!-- Simulator & Settings Screen -->
     <string name="title_simulator_settings">ตั้งค่าและจำลองการนำทาง</string>
+    <string name="tab_simulator">ทดสอบนำทาง</string>
+    <string name="tab_system_settings">ตั้งค่าระบบ</string>
     <string name="btn_open_system_tts_settings">เปิดตั้งค่าเสียงของระบบ / Google Maps</string>
     <string name="subtitle_system_tts_settings">เลือก AuraNav AI TTS เป็นเครื่องมือหลักเพื่อให้ Google Maps อ่านเสียงนำทางผ่านระบบนี้</string>
 
@@ -49,6 +57,9 @@
 
     <string name="section_cache_status">แคชความหน่วงต่ำ 2 ชั้น (Dual-Layer Cache)</string>
     <string name="btn_clear_cache">ล้างแคชทั้งหมด</string>
+    <string name="dialog_clear_cache_title">ล้างแคชทั้งหมด?</string>
+    <string name="dialog_clear_cache_message">ข้อความและเสียงที่บันทึกไว้จะถูกลบ และระบบจะต้องสังเคราะห์เสียงใหม่ในครั้งถัดไป</string>
+    <string name="btn_confirm_clear">ล้างแคช</string>
 
     <!-- Sample Texts -->
     <string name="sample_thai_default">ในอีก 800 เมตร เลี้ยวขวาเข้าสู่ ถนนสุขุมวิท</string>

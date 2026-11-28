@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.SettingsVoice
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -39,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,13 +55,16 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,10 +84,10 @@ import com.example.model.VoiceCatalog
 import com.example.model.VoiceProfile
 import com.example.ui.AudioPlayState
 import com.example.ui.AuraNavUiState
-import com.example.ui.theme.AuraSuccessContainer
-import com.example.ui.theme.AuraSuccessGreen
 import com.example.ui.theme.DisplayLatinFontFamily
 import kotlin.math.roundToInt
+
+private const val INITIAL_VISIBLE_VOICES = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,11 +109,26 @@ fun VoiceSelectorScreen(
     onSnackbarConsumed: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var showAllVoices by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.snackbarMessage) {
         uiState.snackbarMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
             onSnackbarConsumed()
+        }
+    }
+
+    val visibleVoices = remember(showAllVoices, uiState.draftSettings.voiceId) {
+        if (showAllVoices) {
+            VoiceCatalog.allVoices
+        } else {
+            val initial = VoiceCatalog.allVoices.take(INITIAL_VISIBLE_VOICES)
+            val selected = VoiceCatalog.allVoices.find { it.id == uiState.draftSettings.voiceId }
+            if (selected != null && initial.none { it.id == selected.id }) {
+                initial + selected
+            } else {
+                initial
+            }
         }
     }
 
@@ -165,7 +185,8 @@ fun VoiceSelectorScreen(
         },
         bottomBar = {
             StickyConfirmBottomBar(
-                hasUnsavedChanges = uiState.hasUnsavedChanges,
+                uiState = uiState,
+                onPlayPreview = onPlayPreview,
                 onCancel = onCancel,
                 onConfirm = onConfirm
             )
@@ -184,41 +205,67 @@ fun VoiceSelectorScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Live Preview Card (Raw vs AI Rewritten side-by-side + instant audition)
+                // 0. Quick Google Maps / System TTS setup banner
+                item(key = "system_tts_banner") {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Navigation,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.banner_system_tts_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenSystemTtsSettings,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.btn_open_maps_tts),
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 1. Live Preview Card (Stacked Raw vs AI Rewritten)
                 item(key = "live_preview_card") {
                     LivePreviewComparisonCard(
                         uiState = uiState,
-                        onSelectLanguage = onSelectPreviewLanguage,
-                        onPlayPreview = onPlayPreview
+                        onSelectLanguage = onSelectPreviewLanguage
                     )
                 }
 
-                // 2. 10 Distinct Voice Profiles (Orbit -> Capella) with #E3F2FD active pill & checkmark
+                // 2. Voice Profiles (Collapsible to keep style & sliders discoverable)
                 item(key = "voice_section_header") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.section_voices),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "แคช ${cacheStats.phraseCacheCount} คำ • ${cacheStats.audioClipCount} เสียง",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.section_voices),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
 
                 item(key = "voice_list_container") {
@@ -233,7 +280,7 @@ fun VoiceSelectorScreen(
                                 .padding(vertical = 6.dp, horizontal = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            VoiceCatalog.allVoices.forEach { voice ->
+                            visibleVoices.forEach { voice ->
                                 val isSelected = voice.id == uiState.draftSettings.voiceId
                                 VoiceProfileRow(
                                     voice = voice,
@@ -241,6 +288,24 @@ fun VoiceSelectorScreen(
                                     isPlaying = isSelected && uiState.previewState is AudioPlayState.Playing,
                                     onClick = { onSelectVoice(voice.id) }
                                 )
+                            }
+
+                            if (VoiceCatalog.allVoices.size > INITIAL_VISIBLE_VOICES) {
+                                TextButton(
+                                    onClick = { showAllVoices = !showAllVoices },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 44.dp)
+                                ) {
+                                    Text(
+                                        text = if (showAllVoices) {
+                                            stringResource(R.string.btn_show_fewer_voices)
+                                        } else {
+                                            stringResource(R.string.btn_show_all_voices, VoiceCatalog.allVoices.size)
+                                        },
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
                     }
@@ -542,12 +607,12 @@ private fun ToneProsodyControlsCard(
                 )
             }
 
-            // Pitch Slider (-3.0st to +3.0st)
+            // Pitch Slider (-3.0 to +3.0)
             LabeledSlider(
                 label = stringResource(R.string.label_pitch_slider),
-                valueText = "%+.1fst".format(pitchSemitones),
-                startHint = "ทุ้ม (-3.0st)",
-                endHint = "ใส (+3.0st)",
+                valueText = "%+.1f".format(pitchSemitones),
+                startHint = "ทุ้ม (-3)",
+                endHint = "ใส (+3)",
                 value = pitchSemitones,
                 valueRange = -3.0f..3.0f,
                 onValueChange = onPitchChange,
@@ -645,12 +710,8 @@ private fun LabeledSlider(
 @Composable
 private fun LivePreviewComparisonCard(
     uiState: AuraNavUiState,
-    onSelectLanguage: (PreviewLanguage) -> Unit,
-    onPlayPreview: () -> Unit
+    onSelectLanguage: (PreviewLanguage) -> Unit
 ) {
-    val isBusy = uiState.previewState is AudioPlayState.Rewriting ||
-        uiState.previewState is AudioPlayState.Synthesizing
-    val isPlaying = uiState.previewState is AudioPlayState.Playing
     val rawSample = uiState.previewLanguage.samplePrompt
     val rewrittenText = uiState.previewRewrite?.spokenText ?: rawSample
 
@@ -665,31 +726,11 @@ private fun LivePreviewComparisonCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header + Language Tabs
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.section_live_preview),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                uiState.previewRewrite?.let { rewrite ->
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = AuraSuccessContainer
-                    ) {
-                        Text(
-                            text = "${rewrite.routePath.thaiBadge} • ${rewrite.latencyMs}ms",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuraSuccessGreen,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
+            Text(
+                text = stringResource(R.string.section_live_preview),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -713,16 +754,16 @@ private fun LivePreviewComparisonCard(
                 }
             }
 
-            // Side-by-Side Comparison: Raw vs AI Rewritten
-            Row(
+            // Stacked Comparison: Raw (top, subtle) vs AI Rewritten (bottom, highlighted)
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -736,7 +777,7 @@ private fun LivePreviewComparisonCard(
                         Text(
                             text = rawSample,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -745,7 +786,7 @@ private fun LivePreviewComparisonCard(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -759,7 +800,7 @@ private fun LivePreviewComparisonCard(
                         )
                         Text(
                             text = rewrittenText,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
@@ -774,51 +815,67 @@ private fun LivePreviewComparisonCard(
                     color = MaterialTheme.colorScheme.error
                 )
             }
+        }
+    }
+}
 
-            // Play Button + Provider Telemetry
+@Composable
+private fun StickyConfirmBottomBar(
+    uiState: AuraNavUiState,
+    onPlayPreview: () -> Unit,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val isBusy = uiState.previewState is AudioPlayState.Rewriting ||
+        uiState.previewState is AudioPlayState.Synthesizing
+    val isPlaying = uiState.previewState is AudioPlayState.Playing
+    val hasUnsavedChanges = uiState.hasUnsavedChanges
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        shadowElevation = 6.dp
+    ) {
+        Column(modifier = Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            // Sticky Mini Preview Bar (always reachable while scrolling voices/sliders)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                if (uiState.previewProviderLabel.isNotBlank()) {
-                    Text(
-                        text = "${uiState.previewProviderLabel} (${uiState.previewAudioLatencyMs ?: 0}ms)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Text(
-                        text = "เสียง ${uiState.draftSettings.activeVoice.displayName} • ${uiState.draftSettings.style.shortLabel}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                Text(
+                    text = "เสียง ${uiState.draftSettings.activeVoice.displayName} • ${uiState.draftSettings.style.shortLabel}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Button(
+                FilledTonalButton(
                     onClick = onPlayPreview,
                     shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 40.dp)
                         .testTag("play_preview_button")
                 ) {
                     if (isBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (uiState.previewState is AudioPlayState.Rewriting) "กำลังปรับคำ..." else "กำลังสังเคราะห์...",
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelMedium
                         )
                     } else if (isPlaying) {
                         Icon(
@@ -827,7 +884,7 @@ private fun LivePreviewComparisonCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.btn_stop_voice), style = MaterialTheme.typography.labelLarge)
+                        Text(text = stringResource(R.string.btn_stop_voice), style = MaterialTheme.typography.labelMedium)
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
@@ -835,38 +892,28 @@ private fun LivePreviewComparisonCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.btn_test_voice), style = MaterialTheme.typography.labelLarge)
+                        Text(text = stringResource(R.string.btn_test_voice), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun StickyConfirmBottomBar(
-    hasUnsavedChanges: Boolean,
-    onCancel: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        shadowElevation = 6.dp
-    ) {
-        Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
                     onClick = onCancel,
+                    enabled = hasUnsavedChanges,
                     shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(
+                        1.dp,
+                        if (hasUnsavedChanges) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -874,13 +921,13 @@ private fun StickyConfirmBottomBar(
                 ) {
                     Text(
                         text = stringResource(R.string.btn_cancel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
                 Button(
                     onClick = onConfirm,
+                    enabled = hasUnsavedChanges,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
@@ -892,8 +939,14 @@ private fun StickyConfirmBottomBar(
                         .testTag("confirm_button")
                 ) {
                     Text(
-                        text = if (hasUnsavedChanges) "${stringResource(R.string.btn_confirm)} •" else stringResource(R.string.btn_confirm),
-                        style = MaterialTheme.typography.labelLarge
+                        text = if (hasUnsavedChanges) {
+                            stringResource(R.string.btn_save_changes)
+                        } else {
+                            stringResource(R.string.btn_saved)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
