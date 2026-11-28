@@ -183,21 +183,34 @@ class AuraNavTtsService : TextToSpeechService(), TextToSpeech.OnInitListener {
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int {
         val normalizedLang = lang?.lowercase(Locale.ROOT).orEmpty()
         val normalizedCountry = country?.uppercase(Locale.ROOT).orEmpty()
+        val normalizedVariant = variant.orEmpty()
         return when (normalizedLang) {
             "tha", "th" -> {
                 if (normalizedCountry.isEmpty() || normalizedCountry == "THA" || normalizedCountry == "TH") {
-                    TextToSpeech.LANG_COUNTRY_AVAILABLE
+                    if (normalizedVariant.isEmpty()) TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE
+                    else TextToSpeech.LANG_COUNTRY_AVAILABLE
                 } else {
                     TextToSpeech.LANG_AVAILABLE
                 }
             }
             "eng", "en" -> {
                 when (normalizedCountry) {
-                    "USA", "US", "GBR", "GB" -> TextToSpeech.LANG_COUNTRY_AVAILABLE
+                    "USA", "US", "GBR", "GB", "" -> {
+                        if (normalizedVariant.isEmpty()) TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE
+                        else TextToSpeech.LANG_COUNTRY_AVAILABLE
+                    }
                     else -> TextToSpeech.LANG_AVAILABLE
                 }
             }
             else -> TextToSpeech.LANG_NOT_SUPPORTED
+        }
+    }
+
+    override fun onGetFeaturesForLanguage(lang: String?, country: String?, variant: String?): MutableSet<String> {
+        return if (onIsLanguageAvailable(lang, country, variant) >= TextToSpeech.LANG_AVAILABLE) {
+            mutableSetOf(TextToSpeech.Engine.KEY_FEATURE_EMBEDDED_SYNTHESIS)
+        } else {
+            mutableSetOf()
         }
     }
 
@@ -233,7 +246,12 @@ class AuraNavTtsService : TextToSpeechService(), TextToSpeech.OnInitListener {
                     Voice.QUALITY_VERY_HIGH,
                     Voice.LATENCY_NORMAL,
                     false,
-                    setOf("ai_copilot", "bilingual", profile.gender.name.lowercase(Locale.ROOT))
+                    setOf(
+                        TextToSpeech.Engine.KEY_FEATURE_EMBEDDED_SYNTHESIS,
+                        "ai_copilot",
+                        "bilingual",
+                        profile.gender.name.lowercase(Locale.ROOT)
+                    )
                 )
             }
         }
