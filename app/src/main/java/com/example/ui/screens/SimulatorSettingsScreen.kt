@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,13 +61,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,7 +86,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -124,6 +128,7 @@ fun SimulatorSettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val deniedMessage = stringResource(R.string.msg_mic_permission_denied)
+    var selectedTab by remember { mutableIntStateOf(0) }
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -146,30 +151,44 @@ fun SimulatorSettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.title_simulator_settings),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("settings_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.title_simulator_settings),
+                            style = MaterialTheme.typography.titleLarge
                         )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("settings_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                TabRow(selectedTabIndex = selectedTab) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = { Text(stringResource(R.string.tab_simulator), style = MaterialTheme.typography.labelLarge) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = { Text(stringResource(R.string.tab_system_settings), style = MaterialTheme.typography.labelLarge) }
+                    )
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -186,109 +205,122 @@ fun SimulatorSettingsScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. One-tap System TTS / Google Maps Activation Card
-                item(key = "system_tts_hero") {
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                if (selectedTab == 0) {
+                    // Tab 0: Interactive Google Maps Test Console + Mic Transcribe + High-Thinking Deep Audit
+                    item(key = "simulator_console") {
+                        SimulatorConsoleCard(
+                            uiState = uiState,
+                            onUpdateInput = onUpdateSimulatorInput,
+                            onSimulate = onRunSimulatorSpeak,
+                            onStop = onStopAudio,
+                            onMicClick = {
+                                if (uiState.isRecordingMic) {
+                                    onToggleMicTranscribe()
+                                } else {
+                                    val hasPerm = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasPerm) {
+                                        onToggleMicTranscribe()
+                                    } else {
+                                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+                            },
+                            onDeepAnalysis = onRunDeepAnalysis
+                        )
+                    }
+                } else {
+                    // Tab 1: System Settings
+                    // 1. One-tap System TTS / Google Maps Activation Card
+                    item(key = "system_tts_hero") {
+                        Surface(
+                            shape = MaterialTheme.shapes.large,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Navigation,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Text(
-                                    text = "ใช้งานร่วมกับ Google Maps และทั้งระบบ",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                            Text(
-                                text = stringResource(R.string.subtitle_system_tts_settings),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                            )
-                            Button(
-                                onClick = onOpenSystemTtsSettings,
-                                shape = RoundedCornerShape(50),
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("open_system_tts_settings_button")
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Navigation,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = "ใช้งานร่วมกับ Google Maps และทั้งระบบ",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
                                 Text(
-                                    text = stringResource(R.string.btn_open_system_tts_settings),
-                                    style = MaterialTheme.typography.labelLarge
+                                    text = stringResource(R.string.subtitle_system_tts_settings),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                                 )
+                                Button(
+                                    onClick = onOpenSystemTtsSettings,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("open_system_tts_settings_button")
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.btn_open_system_tts_settings),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                // 2. Interactive Google Maps Test Console + Mic Transcribe + High-Thinking Deep Audit + Save to Cloud
-                item(key = "simulator_console") {
-                    SimulatorConsoleCard(
-                        uiState = uiState,
-                        onUpdateInput = onUpdateSimulatorInput,
-                        onSimulate = onRunSimulatorSpeak,
-                        onStop = onStopAudio,
-                        onMicClick = {
-                            if (uiState.isRecordingMic) {
-                                onToggleMicTranscribe()
-                            } else {
-                                val hasPerm = ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.RECORD_AUDIO
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (hasPerm) {
-                                    onToggleMicTranscribe()
-                                } else {
-                                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    // 2. Smart Thai Particle Mode (saves immediately + snackbar feedback)
+                    item(key = "thai_particle_mode") {
+                        ThaiParticleModeCard(
+                            selectedMode = uiState.draftSettings.particleMode,
+                            onSelectMode = { mode ->
+                                onSelectParticleMode(mode)
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("บันทึกโหมดหางเสียง: ${mode.thaiLabel}")
                                 }
                             }
-                        },
-                        onDeepAnalysis = onRunDeepAnalysis
-                    )
-                }
+                        )
+                    }
 
-                // 3. Smart Thai Particle Mode
-                item(key = "thai_particle_mode") {
-                    ThaiParticleModeCard(
-                        selectedMode = uiState.draftSettings.particleMode,
-                        onSelectMode = onSelectParticleMode
-                    )
-                }
+                    // 3. Engine Backend & Encrypted API Key Setup + Connection Test
+                    item(key = "engine_api_keys") {
+                        EngineAndApiKeyCard(
+                            uiState = uiState,
+                            onSelectBackend = { backend ->
+                                onSelectBackend(backend)
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("บันทึกเครื่องมือสังเคราะห์เสียง: ${backend.thaiLabel}")
+                                }
+                            },
+                            onUpdateCloudKey = onUpdateCloudKey,
+                            onUpdateGeminiKey = onUpdateGeminiKey,
+                            onSaveKeys = onSaveApiKeys,
+                            onTestConnections = onTestConnections
+                        )
+                    }
 
-                // 4. Engine Backend & Encrypted API Key Setup + Connection Test
-                item(key = "engine_api_keys") {
-                    EngineAndApiKeyCard(
-                        uiState = uiState,
-                        onSelectBackend = onSelectBackend,
-                        onUpdateCloudKey = onUpdateCloudKey,
-                        onUpdateGeminiKey = onUpdateGeminiKey,
-                        onSaveKeys = onSaveApiKeys,
-                        onTestConnections = onTestConnections
-                    )
-                }
-
-                // 5. Dual-Layer Zero-Latency Cache Monitor
-                item(key = "cache_monitor") {
-                    DualLayerCacheCard(
-                        cacheStats = cacheStats,
-                        onClearCaches = onClearCaches
-                    )
+                    // 4. Dual-Layer Zero-Latency Cache Monitor
+                    item(key = "cache_monitor") {
+                        DualLayerCacheCard(
+                            cacheStats = cacheStats,
+                            onClearCaches = onClearCaches
+                        )
+                    }
                 }
 
                 item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -309,6 +341,7 @@ private fun SimulatorConsoleCard(
     val isBusy = uiState.simulatorPlayState is AudioPlayState.Rewriting ||
         uiState.simulatorPlayState is AudioPlayState.Synthesizing
     val isPlaying = uiState.simulatorPlayState is AudioPlayState.Playing
+    var showSsml by remember { mutableStateOf(false) }
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -538,23 +571,30 @@ private fun SimulatorConsoleCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        Text(
-                            text = "SSML Output:",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = res.ssml,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(8.dp)
-                        )
+                        TextButton(
+                            onClick = { showSsml = !showSsml },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = if (showSsml) "ซ่อน SSML Output" else "แสดง SSML Output",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+
+                        if (showSsml) {
+                            Text(
+                                text = res.ssml,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(8.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -683,7 +723,8 @@ private fun EngineAndApiKeyCard(
     onSaveKeys: () -> Unit,
     onTestConnections: () -> Unit
 ) {
-    var showKeys by remember { mutableStateOf(false) }
+    var showCloudKey by remember { mutableStateOf(false) }
+    var showGeminiKey by remember { mutableStateOf(false) }
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -760,18 +801,16 @@ private fun EngineAndApiKeyCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            val visualTransformation = if (showKeys) VisualTransformation.None else PasswordVisualTransformation()
-
             OutlinedTextField(
                 value = uiState.cloudTtsKeyInput,
                 onValueChange = onUpdateCloudKey,
                 label = { Text(stringResource(R.string.label_cloud_tts_key)) },
                 singleLine = true,
-                visualTransformation = visualTransformation,
+                visualTransformation = if (showCloudKey) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
-                    IconButton(onClick = { showKeys = !showKeys }) {
+                    IconButton(onClick = { showCloudKey = !showCloudKey }) {
                         Icon(
-                            imageVector = if (showKeys) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            imageVector = if (showCloudKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             contentDescription = stringResource(R.string.cd_toggle_key_visibility)
                         )
                     }
@@ -787,7 +826,15 @@ private fun EngineAndApiKeyCard(
                 onValueChange = onUpdateGeminiKey,
                 label = { Text(stringResource(R.string.label_gemini_key_optional)) },
                 singleLine = true,
-                visualTransformation = visualTransformation,
+                visualTransformation = if (showGeminiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showGeminiKey = !showGeminiKey }) {
+                        Icon(
+                            imageVector = if (showGeminiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            contentDescription = stringResource(R.string.cd_toggle_key_visibility)
+                        )
+                    }
+                },
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -856,6 +903,33 @@ private fun DualLayerCacheCard(
 ) {
     val sizeKb = cacheStats.audioCacheBytes / 1024.0
     val sizeLabel = if (sizeKb >= 1024.0) "%.2f MB".format(sizeKb / 1024.0) else "%.1f KB".format(sizeKb)
+    var showClearDialog by remember { mutableStateOf(false) }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text(stringResource(R.string.dialog_clear_cache_title)) },
+            text = { Text(stringResource(R.string.dialog_clear_cache_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        onClearCaches()
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.btn_confirm_clear),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -912,7 +986,7 @@ private fun DualLayerCacheCard(
             }
 
             OutlinedButton(
-                onClick = onClearCaches,
+                onClick = { showClearDialog = true },
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
