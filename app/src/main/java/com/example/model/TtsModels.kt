@@ -265,6 +265,159 @@ enum class ThaiParticleMode(
     }
 }
 
+enum class AiRewriteModel(
+    val id: String,
+    val modelId: String,
+    val displayName: String,
+    val shortLabel: String,
+    val badge: String,
+    val description: String
+) {
+    GEMINI_4_HYDROGEN(
+        id = "gemini-4-hydrogen",
+        modelId = "gemini-4-hydrogen",
+        displayName = "Gemini 4 Hydrogen",
+        shortLabel = "4 Hydrogen",
+        badge = "ใหม่ • แนะนำ",
+        description = "โมเดลเรือธงรุ่นใหม่ เรียบเรียงภาษาไทย-อังกฤษเป็นธรรมชาติสูงสุด พร้อมสำรองด้วย 3.5 Flash-Lite อัตโนมัติ (Thinking: LOW)"
+    ),
+    GEMINI_3_5_FLASH_LITE(
+        id = "gemini-3.5-flash-lite",
+        modelId = "gemini-3.5-flash-lite",
+        displayName = "Gemini 3.5 Flash-Lite",
+        shortLabel = "3.5 Flash-Lite",
+        badge = "ใหม่ • เร็วที่สุด",
+        description = "ความหน่วงต่ำมาก ตอบสนองฉับไว เหมาะกับการปรับคำนำทางแบบเรียลไทม์ขณะขับขี่ (Thinking: MINIMAL)"
+    ),
+    GEMINI_3_8_FLASH(
+        id = "gemini-3.8-flash",
+        modelId = "gemini-3.8-flash",
+        displayName = "Gemini 3.8 Flash",
+        shortLabel = "3.8 Flash",
+        badge = "สมดุล",
+        description = "สมดุลระหว่างความเร็วและความลื่นไหลของสำนวนนำทาง พร้อมระบบสำรองอัตโนมัติ (Thinking: LOW)"
+    ),
+    GEMINI_4_ARGON(
+        id = "gemini-4-argon",
+        modelId = "gemini-4-argon",
+        displayName = "Gemini 4 Argon",
+        shortLabel = "4 Argon",
+        badge = "ใหม่ • ขั้นสูง",
+        description = "โมเดลสมรรถนะสูงสุดสำหรับประโยคนำทางซับซ้อนและสองภาษา (Thinking: LOW • ใช้ Blaze plan)"
+    );
+
+    companion object {
+        fun byId(id: String): AiRewriteModel = entries.firstOrNull { it.id == id } ?: GEMINI_4_HYDROGEN
+    }
+}
+
+enum class GeminiTtsModel(
+    val id: String,
+    val modelId: String,
+    val displayName: String,
+    val shortLabel: String,
+    val badge: String,
+    val description: String
+) {
+    GEMINI_3_1_FLASH_TTS_PREVIEW(
+        id = "gemini-3.1-flash-tts-preview",
+        modelId = "gemini-3.1-flash-tts-preview",
+        displayName = "Gemini 3.1 Flash TTS Preview",
+        shortLabel = "3.1 Flash TTS",
+        badge = "ใหม่ • แนะนำ",
+        description = "โมเดลสังเคราะห์เสียงพูดรุ่นล่าสุด ความหน่วงต่ำ น้ำเสียงเป็นธรรมชาติ ไม่ต้องเปิด Billing"
+    ),
+    GEMINI_3_8_FLASH_TTS(
+        id = "gemini-3.8-flash-tts",
+        modelId = "gemini-3.8-flash-tts",
+        displayName = "Gemini 3.8 Flash TTS",
+        shortLabel = "3.8 Flash TTS",
+        badge = "คลาสสิก",
+        description = "โมเดลสังเคราะห์เสียงพูดรุ่นมาตรฐาน รองรับทั้งภาษาไทยและภาษาอังกฤษ"
+    );
+
+    companion object {
+        fun byId(id: String): GeminiTtsModel =
+            entries.firstOrNull { it.id == id } ?: GEMINI_3_1_FLASH_TTS_PREVIEW
+    }
+}
+
+enum class DeepAuditModel(
+    val id: String,
+    val modelId: String,
+    val displayName: String,
+    val shortLabel: String,
+    val badge: String,
+    val description: String
+) {
+    GEMINI_4_HYDROGEN(
+        id = "gemini-4-hydrogen",
+        modelId = "gemini-4-hydrogen",
+        displayName = "Gemini 4 Hydrogen",
+        shortLabel = "4 Hydrogen",
+        badge = "ใหม่ • แนะนำ",
+        description = "วิเคราะห์สัทศาสตร์ จุดพักหายใจ SSML และความปลอดภัยการขับขี่อย่างแม่นยำ (Thinking: MEDIUM)"
+    ),
+    GEMINI_4_ARGON(
+        id = "gemini-4-argon",
+        modelId = "gemini-4-argon",
+        displayName = "Gemini 4 Argon",
+        shortLabel = "4 Argon",
+        badge = "ใหม่ • ลึกที่สุด",
+        description = "โมเดลเหตุผลเชิงลึกสูงสุด ตรวจสอบคำพูดสองภาษาและ SSML ละเอียดรอบด้าน (Thinking: HIGH • Blaze)"
+    ),
+    GEMINI_3_8_FLASH(
+        id = "gemini-3.8-flash",
+        modelId = "gemini-3.8-flash",
+        displayName = "Gemini 3.8 Flash",
+        shortLabel = "3.8 Flash",
+        badge = "รวดเร็ว",
+        description = "วิเคราะห์สัทศาสตร์และความปลอดภัยอย่างรวดเร็วพร้อมสำรองอัตโนมัติ (Thinking: MEDIUM)"
+    );
+
+    companion object {
+        fun byId(id: String): DeepAuditModel = entries.firstOrNull { it.id == id } ?: GEMINI_4_HYDROGEN
+    }
+}
+
+enum class TranscribeModel(
+    val id: String,
+    val modelId: String,
+    val displayName: String,
+    val shortLabel: String,
+    val badge: String,
+    val description: String
+) {
+    GEMINI_4_HYDROGEN(
+        id = "gemini-4-hydrogen",
+        modelId = "gemini-4-hydrogen",
+        displayName = "Gemini 4 Hydrogen (Audio)",
+        shortLabel = "4 Hydrogen",
+        badge = "ใหม่ • แม่นยำ",
+        description = "ถอดเสียงคำสั่งนำทางไทย-อังกฤษและชื่อสถานที่แบบ Multimodal แม่นยำสูง (Thinking: LOW)"
+    ),
+    GEMINI_3_5_FLASH_LITE(
+        id = "gemini-3.5-flash-lite",
+        modelId = "gemini-3.5-flash-lite",
+        displayName = "Gemini 3.5 Flash-Lite (Audio)",
+        shortLabel = "3.5 Flash-Lite",
+        badge = "ใหม่ • เร็วมาก",
+        description = "ถอดเสียงพูดเป็นข้อความอย่างฉับไวด้วยโมเดลน้ำหนักเบา (Thinking: MINIMAL)"
+    ),
+    GEMINI_3_5_TRANSCRIBE(
+        id = "gemini-3.5-transcribe",
+        modelId = "gemini-3.5-transcribe",
+        displayName = "Gemini 3.5 Transcribe",
+        shortLabel = "3.5 Transcribe",
+        badge = "เฉพาะทาง",
+        description = "โมเดลเฉพาะทางสำหรับถอดเสียงพูดเป็นข้อความ"
+    );
+
+    companion object {
+        fun byId(id: String): TranscribeModel = entries.firstOrNull { it.id == id } ?: GEMINI_4_HYDROGEN
+    }
+}
+
 enum class SynthesisBackend(
     val id: String,
     val thaiLabel: String,
@@ -273,12 +426,12 @@ enum class SynthesisBackend(
     AUTO_HYBRID(
         id = "auto_hybrid",
         thaiLabel = "อัตโนมัติ (Cloud TTS + Gemini AI)",
-        description = "ใช้ Google Cloud Chirp 3 HD เมื่อมีคีย์ และสลับใช้ Gemini 3.8 Flash TTS อัตโนมัติ"
+        description = "ใช้ Google Cloud Chirp 3 HD เมื่อมีคีย์ และสลับใช้โมเดล Gemini TTS ที่เลือกอัตโนมัติ"
     ),
     FIREBASE_GEMINI_TTS(
         id = "firebase_gemini_tts",
-        thaiLabel = "Gemini 3.8 Flash TTS (พร้อมใช้งาน)",
-        description = "สังเคราะห์เสียง AI ผ่าน Firebase AI Logic โดยไม่ต้องกรอก API Key"
+        thaiLabel = "Gemini AI TTS (พร้อมใช้งาน)",
+        description = "สังเคราะห์เสียงผ่าน Firebase AI Logic (รองรับ Gemini 3.1 Flash TTS Preview และ 3.8 Flash TTS)"
     ),
     GOOGLE_CLOUD_TTS(
         id = "google_cloud_tts",
@@ -325,7 +478,11 @@ data class TtsUserSettings(
     val pitchSemitones: Float = 0.0f,
     val expressiveness: Float = 0.65f,
     val speakingRate: Float = 0.95f,
-    val synthesisBackend: SynthesisBackend = SynthesisBackend.AUTO_HYBRID
+    val synthesisBackend: SynthesisBackend = SynthesisBackend.AUTO_HYBRID,
+    val aiRewriteModel: AiRewriteModel = AiRewriteModel.GEMINI_4_HYDROGEN,
+    val geminiTtsModel: GeminiTtsModel = GeminiTtsModel.GEMINI_3_1_FLASH_TTS_PREVIEW,
+    val deepAuditModel: DeepAuditModel = DeepAuditModel.GEMINI_4_HYDROGEN,
+    val transcribeModel: TranscribeModel = TranscribeModel.GEMINI_4_HYDROGEN
 ) {
     val activeVoice: VoiceProfile
         get() = VoiceCatalog.byId(voiceId)

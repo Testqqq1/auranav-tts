@@ -6,9 +6,13 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.example.model.AiRewriteMode
+import com.example.model.AiRewriteModel
+import com.example.model.DeepAuditModel
+import com.example.model.GeminiTtsModel
 import com.example.model.SpeakingStyle
 import com.example.model.SynthesisBackend
 import com.example.model.ThaiParticleMode
+import com.example.model.TranscribeModel
 import com.example.model.TtsUserSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +32,10 @@ private const val KEY_PITCH = "pitch_semitones"
 private const val KEY_EXPRESSIVENESS = "expressiveness"
 private const val KEY_SPEED = "speaking_rate"
 private const val KEY_BACKEND = "synthesis_backend"
+private const val KEY_AI_REWRITE_MODEL = "ai_rewrite_model"
+private const val KEY_GEMINI_TTS_MODEL = "gemini_tts_model"
+private const val KEY_DEEP_AUDIT_MODEL = "deep_audit_model"
+private const val KEY_TRANSCRIBE_MODEL = "transcribe_model"
 
 class SecurePreferencesRepository private constructor(context: Context) {
 
@@ -89,6 +97,22 @@ class SecurePreferencesRepository private constructor(context: Context) {
             synthesisBackend = SynthesisBackend.byId(
                 settingsPrefs.getString(KEY_BACKEND, SynthesisBackend.AUTO_HYBRID.id)
                     ?: SynthesisBackend.AUTO_HYBRID.id
+            ),
+            aiRewriteModel = AiRewriteModel.byId(
+                settingsPrefs.getString(KEY_AI_REWRITE_MODEL, AiRewriteModel.GEMINI_4_HYDROGEN.id)
+                    ?: AiRewriteModel.GEMINI_4_HYDROGEN.id
+            ),
+            geminiTtsModel = GeminiTtsModel.byId(
+                settingsPrefs.getString(KEY_GEMINI_TTS_MODEL, GeminiTtsModel.GEMINI_3_1_FLASH_TTS_PREVIEW.id)
+                    ?: GeminiTtsModel.GEMINI_3_1_FLASH_TTS_PREVIEW.id
+            ),
+            deepAuditModel = DeepAuditModel.byId(
+                settingsPrefs.getString(KEY_DEEP_AUDIT_MODEL, DeepAuditModel.GEMINI_4_HYDROGEN.id)
+                    ?: DeepAuditModel.GEMINI_4_HYDROGEN.id
+            ),
+            transcribeModel = TranscribeModel.byId(
+                settingsPrefs.getString(KEY_TRANSCRIBE_MODEL, TranscribeModel.GEMINI_4_HYDROGEN.id)
+                    ?: TranscribeModel.GEMINI_4_HYDROGEN.id
             )
         )
     }
@@ -109,6 +133,10 @@ class SecurePreferencesRepository private constructor(context: Context) {
             .putFloat(KEY_EXPRESSIVENESS, newSettings.expressiveness.coerceIn(0.0f, 1.0f))
             .putFloat(KEY_SPEED, newSettings.speakingRate.coerceIn(0.75f, 1.35f))
             .putString(KEY_BACKEND, newSettings.synthesisBackend.id)
+            .putString(KEY_AI_REWRITE_MODEL, newSettings.aiRewriteModel.id)
+            .putString(KEY_GEMINI_TTS_MODEL, newSettings.geminiTtsModel.id)
+            .putString(KEY_DEEP_AUDIT_MODEL, newSettings.deepAuditModel.id)
+            .putString(KEY_TRANSCRIBE_MODEL, newSettings.transcribeModel.id)
             .apply()
         _settings.value = newSettings
     }
